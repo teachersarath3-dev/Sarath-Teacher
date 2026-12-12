@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  :root {
+    --notebook-lh: 2.35rem;
+    --notebook-rule: rgba(18, 138, 182, 0.14);
+  }
+
+  html {
+    font-family: 'Kantumruy Pro', sans-serif;
+    line-height: 1.6;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.dark {
+    --notebook-rule: rgba(148, 163, 184, 0.15);
+  }
+
+  body {
+    font-family: 'Kantumruy Pro', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3 {
+    font-weight: 700;
+  }
+
+  p {
+    font-weight: 400;
+  }
+
+  html[data-text-size='large'] {
+    font-size: 17.5px;
+    --notebook-lh: 2.55rem;
+  }
+
+  .khmer-article-font {
+    font-family: 'Kantumruy Pro', sans-serif;
+  }
+
+  .khmer-reading-prose {
+    font-family: 'Kantumruy Pro', sans-serif;
+    font-size: 1.03rem;
+    line-height: var(--notebook-lh);
+    letter-spacing: 0.004em;
+  }
+
+  html[data-text-size='large'] .khmer-reading-prose {
+    font-size: 1.13rem;
+    line-height: var(--notebook-lh);
+  }
+
+  .khmer-notebook-paper {
+    font-family: 'Kantumruy Pro', sans-serif;
+    line-height: var(--notebook-lh);
+    background-image: linear-gradient(
+      to bottom,
+      transparent calc(var(--notebook-lh) - 1px),
+      var(--notebook-rule) var(--notebook-lh)
+    );
+    background-size: 100% var(--notebook-lh);
+    background-origin: content-box;
+    background-position: 0 2px;
+    background-repeat: repeat-y;
+  }
+
+  .khmer-notebook-paper > p {
+    line-height: var(--notebook-lh);
+    margin: 0;
+  }
+
+  .khmer-notebook-paper > p + p {
+    margin-top: var(--notebook-lh);
+  }
+
+  .khmer-notebook-textarea {
+    font-family: 'Kantumruy Pro', sans-serif;
+    line-height: var(--notebook-lh);
+    background-image: linear-gradient(
+      to bottom,
+      transparent calc(var(--notebook-lh) - 1px),
+      var(--notebook-rule) var(--notebook-lh)
+    );
+    background-size: 100% var(--notebook-lh);
+    background-origin: content-box;
+    background-attachment: local;
+    background-position: 0 2px;
+    background-repeat: repeat-y;
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Custom thin scrollbar for exam & essay lists */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(112, 122, 144, 0.38);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(18, 138, 182, 0.6);
+}

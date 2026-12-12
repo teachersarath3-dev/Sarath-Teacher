@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "បណ្ណាល័យអក្សរសាស្ត្រខ្មែរ — រៀនគួរ ភាសាខ្មែរ",
+  "short_name": "ភាសាខ្មែរ",
+  "description": "បណ្ណាល័យអក្សរសាស្ត្រខ្មែរ និងកម្មវិធីរៀនគួរភាសាខ្មែរ ថ្នាក់ទី១–១២ សៀវភៅ អំណាន តែងសេចក្តី សរសេរតាមអាន និងវិញ្ញាសា។",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#11254A",
+  "background_color": "#11254A",
+  "lang": "km",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

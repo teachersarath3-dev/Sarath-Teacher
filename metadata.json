@@ -1,0 +1,8 @@
+{
+  "name": "បណ្ណាល័យអក្សរសាស្ត្រខ្មែរ",
+  "description": "អក្សរសាស្ត្រគ្រប់កម្រិតថ្នាក់",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

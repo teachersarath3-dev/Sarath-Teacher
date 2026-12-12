@@ -1,0 +1,408 @@
+{
+  "entities": {
+    "ArticleStat": {
+      "title": "ArticleStat",
+      "description": "Tracks reader view counts for each Khmer textbook lesson, essay prompt, or dictation passage.",
+      "type": "object",
+      "properties": {
+        "articleId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "^(lesson|essay|dictation)_[a-zA-Z0-9_\\-]+$",
+          "description": "Prefixed unique identifier for the article."
+        },
+        "articleType": {
+          "type": "string",
+          "enum": ["lesson", "essay", "dictation"],
+          "description": "Type of article being read."
+        },
+        "readCount": {
+          "type": "integer",
+          "description": "Cumulative number of readers who opened this article."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest read increment."
+        }
+      },
+      "required": ["articleId", "articleType", "readCount", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered Google user profile and optional UID-level paid subscription state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Lowercase verified Google email address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Google profile avatar URL."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "Account role; admins are managed by server-trusted rules or /admins."
+        },
+        "isPaid": {
+          "type": "boolean",
+          "description": "Direct UID-level payment flag managed only by Admins."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether UID-level access is currently enabled."
+        },
+        "planName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Access plan label."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional expiration timestamp (or null for lifetime/no expiry)."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of the most recent sign-in."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account first registration timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "role",
+        "isPaid",
+        "active",
+        "planName",
+        "expiresAt",
+        "lastLoginAt",
+        "createdAt"
+      ]
+    },
+    "AuthorizedUser": {
+      "title": "AuthorizedUser",
+      "description": "Email-keyed paid enrollment record managed by Administrators to grant or revoke course access.",
+      "type": "object",
+      "properties": {
+        "emailKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Normalized ASCII key of lowercase Gmail (non-alphanumeric replaced with underscore)."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Exact lowercase Gmail address."
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Student name or label."
+        },
+        "isPaid": {
+          "type": "boolean",
+          "description": "True when payment is verified."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "True when account access is currently active."
+        },
+        "planName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Subscription tier or course package name."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional access expiration timestamp (or null for unlimited)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Admin receipt/payment reference note."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Admin email or UID who last updated this permission."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial authorization."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "emailKey",
+        "email",
+        "fullName",
+        "isPaid",
+        "active",
+        "planName",
+        "expiresAt",
+        "note",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Explicit admin UID registry managed by the bootstrapped owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "ProtectedLesson": {
+      "title": "ProtectedLesson",
+      "description": "Database-stored protected Khmer lessons, essay samples, and study sheets accessible only to paid users and admins.",
+      "type": "object",
+      "properties": {
+        "lessonId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": ["សៀវភៅ", "តែងសេចក្តី", "សរសេរតាមអាន", "អក្សរសិល្ប៍", "វិញ្ញាសា"]
+        },
+        "gradeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "lessonId",
+        "title",
+        "category",
+        "gradeLabel",
+        "summary",
+        "content",
+        "isPublished",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserStudyNote": {
+      "title": "UserStudyNote",
+      "description": "Cloud-saved study notebook entry belonging strictly to an authorized paid user.",
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 220
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["noteId", "userId", "subjectId", "title", "content", "updatedAt"]
+    },
+    "AccessSettings": {
+      "title": "AccessSettings",
+      "description": "Public non-PII course contact and payment instruction settings shown on the paywall screen.",
+      "type": "object",
+      "properties": {
+        "schoolTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "teacherName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "telegramHandle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "priceNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "paymentInstructions": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schoolTitle",
+        "teacherName",
+        "contactEmail",
+        "telegramHandle",
+        "phoneNumber",
+        "priceNote",
+        "paymentInstructions",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/articleStats/{articleId}": {
+      "schema": {
+        "$ref": "#/entities/ArticleStat"
+      },
+      "description": "Reader counts for lessons, essays, and dictation passages (accessible to active paid users and admins)."
+    },
+    "/users/{uid}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Google user profiles; PII restricted strictly to owner and admins."
+    },
+    "/users/{uid}/notes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/UserStudyNote"
+      },
+      "description": "Private cloud study notes owned by an active paid user."
+    },
+    "/authorized_users/{emailKey}": {
+      "schema": {
+        "$ref": "#/entities/AuthorizedUser"
+      },
+      "description": "Paid student permission records keyed by normalized Gmail."
+    },
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminMember"
+      },
+      "description": "Admin UIDs authorized by the bootstrapped owner."
+    },
+    "/protectedLessons/{lessonId}": {
+      "schema": {
+        "$ref": "#/entities/ProtectedLesson"
+      },
+      "description": "Protected study documents in Firestore gated strictly to active paid users and admins."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/AccessSettings"
+      },
+      "description": "Public paywall contact/payment instructions stored in settings/accessInfo."
+    }
+  }
+}

@@ -1,0 +1,459 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.size() >= 3
+        && request.auth.token.email.size() <= 160;
+    }
+
+    function callerEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function callerEmailKey() {
+      return request.auth.token.email.lower().replace('[^a-z0-9_-]', '_');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        callerEmailLower() == 'teachersarath3@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isEntitledRecord(data) {
+      return data.isPaid == true
+        && data.active == true
+        && (data.expiresAt == null || (data.expiresAt is timestamp && data.expiresAt > request.time));
+    }
+
+    function isPaidActiveUser() {
+      return isAdmin() || (
+        isVerifiedUser() && (
+          (
+            exists(/databases/$(database)/documents/authorized_users/$(callerEmailKey()))
+            && isEntitledRecord(get(/databases/$(database)/documents/authorized_users/$(callerEmailKey())).data)
+          )
+          || (
+            exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && isEntitledRecord(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+          )
+        )
+      );
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidArticleId(id) {
+      return id is string
+        && id.size() >= 2
+        && id.size() <= 120
+        && id.matches('^(lesson|essay|dictation)_[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailKey(emailKey) {
+      return emailKey is string
+        && emailKey.size() >= 3
+        && emailKey.size() <= 160
+        && emailKey.matches('^[a-z0-9_\\-]+$');
+    }
+
+    function isValidArticleStat(data, docId) {
+      return data.keys().hasAll(['articleId', 'articleType', 'readCount', 'updatedAt'])
+        && data.keys().hasOnly(['articleId', 'articleType', 'readCount', 'updatedAt'])
+        && data.articleId is string
+        && data.articleId.size() >= 2
+        && data.articleId.size() <= 120
+        && data.articleId.matches('^(lesson|essay|dictation)_[a-zA-Z0-9_\\-]+$')
+        && data.articleId == docId
+        && data.articleType is string
+        && data.articleType.size() <= 20
+        && data.articleType in ['lesson', 'essay', 'dictation']
+        && data.readCount is int
+        && data.readCount >= 1
+        && data.readCount <= 100000000
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL',
+          'role', 'isPaid', 'active', 'planName',
+          'expiresAt', 'lastLoginAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL',
+          'role', 'isPaid', 'active', 'planName',
+          'expiresAt', 'lastLoginAt', 'createdAt'
+        ])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.role is string
+        && data.role.size() <= 20
+        && data.role in ['user', 'admin']
+        && data.isPaid is bool
+        && data.active is bool
+        && data.planName is string
+        && data.planName.size() <= 80
+        && (data.expiresAt == null || data.expiresAt is timestamp)
+        && data.lastLoginAt is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuthorizedUser(data, emailKey) {
+      return data.keys().hasAll([
+          'emailKey', 'email', 'fullName', 'isPaid',
+          'active', 'planName', 'expiresAt', 'note',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'emailKey', 'email', 'fullName', 'isPaid',
+          'active', 'planName', 'expiresAt', 'note',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.emailKey is string
+        && data.emailKey.size() >= 3
+        && data.emailKey.size() <= 160
+        && data.emailKey.matches('^[a-z0-9_\\-]+$')
+        && data.emailKey == emailKey
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.fullName is string
+        && data.fullName.size() <= 120
+        && data.isPaid is bool
+        && data.active is bool
+        && data.planName is string
+        && data.planName.size() <= 80
+        && (data.expiresAt == null || data.expiresAt is timestamp)
+        && data.note is string
+        && data.note.size() <= 500
+        && data.updatedBy is string
+        && data.updatedBy.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminMember(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProtectedLesson(data, lessonId) {
+      return data.keys().hasAll([
+          'lessonId', 'title', 'category', 'gradeLabel',
+          'summary', 'content', 'isPublished', 'authorUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'lessonId', 'title', 'category', 'gradeLabel',
+          'summary', 'content', 'isPublished', 'authorUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.lessonId is string
+        && data.lessonId.size() >= 2
+        && data.lessonId.size() <= 120
+        && data.lessonId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.lessonId == lessonId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 200
+        && data.category is string
+        && data.category.size() <= 40
+        && data.category in ['សៀវភៅ', 'តែងសេចក្តី', 'សរសេរតាមអាន', 'អក្សរសិល្ប៍', 'វិញ្ញាសា']
+        && data.gradeLabel is string
+        && data.gradeLabel.size() >= 1
+        && data.gradeLabel.size() <= 60
+        && data.summary is string
+        && data.summary.size() <= 600
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 20000
+        && data.isPublished is bool
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidStudyNote(data, uid, noteId) {
+      return data.keys().hasAll(['noteId', 'userId', 'subjectId', 'title', 'content', 'updatedAt'])
+        && data.keys().hasOnly(['noteId', 'userId', 'subjectId', 'title', 'content', 'updatedAt'])
+        && data.noteId is string
+        && data.noteId.size() >= 2
+        && data.noteId.size() <= 120
+        && data.noteId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.noteId == noteId
+        && data.userId is string
+        && data.userId.size() >= 1
+        && data.userId.size() <= 128
+        && data.userId == uid
+        && data.subjectId is string
+        && data.subjectId.size() >= 1
+        && data.subjectId.size() <= 40
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 220
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 12000
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAccessSettings(data) {
+      return data.keys().hasAll([
+          'schoolTitle', 'teacherName', 'contactEmail',
+          'telegramHandle', 'phoneNumber', 'priceNote',
+          'paymentInstructions', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schoolTitle', 'teacherName', 'contactEmail',
+          'telegramHandle', 'phoneNumber', 'priceNote',
+          'paymentInstructions', 'updatedBy', 'updatedAt'
+        ])
+        && data.schoolTitle is string && data.schoolTitle.size() <= 140
+        && data.teacherName is string && data.teacherName.size() <= 120
+        && data.contactEmail is string && data.contactEmail.size() <= 160
+        && data.telegramHandle is string && data.telegramHandle.size() <= 100
+        && data.phoneNumber is string && data.phoneNumber.size() <= 60
+        && data.priceNote is string && data.priceNote.size() <= 200
+        && data.paymentInstructions is string && data.paymentInstructions.size() <= 1500
+        && data.updatedBy is string && data.updatedBy.size() <= 160
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // 1. Registered Users & Private Study Notes
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin()
+        && request.query.limit != null
+        && request.query.limit <= 200;
+
+      allow create: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time
+        && (
+          (isOwner(uid)
+            && incoming().email == callerEmailLower()
+            && incoming().role == 'user'
+            && incoming().isPaid == false
+            && incoming().active == false
+            && incoming().expiresAt == null)
+          || isAdmin()
+        );
+
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isOwner(uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'lastLoginAt'])
+            && incoming().lastLoginAt == request.time
+            && incoming().role == existing().role
+            && incoming().isPaid == existing().isPaid
+            && incoming().active == existing().active
+            && incoming().planName == existing().planName
+            && incoming().expiresAt == existing().expiresAt)
+          || (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'isPaid', 'active', 'planName', 'expiresAt', 'displayName']))
+        );
+
+      allow delete: if isValidId(uid) && isAdmin();
+
+      match /notes/{noteId} {
+        allow get: if isValidId(uid) && isValidId(noteId) && isOwner(uid) && isPaidActiveUser();
+        allow list: if isOwner(uid)
+          && isPaidActiveUser()
+          && resource.data.userId == uid
+          && request.query.limit != null
+          && request.query.limit <= 200;
+
+        allow create: if isValidId(uid)
+          && isValidId(noteId)
+          && isOwner(uid)
+          && isPaidActiveUser()
+          && isValidStudyNote(incoming(), uid, noteId);
+
+        allow update: if isValidId(uid)
+          && isValidId(noteId)
+          && isOwner(uid)
+          && isPaidActiveUser()
+          && isValidStudyNote(incoming(), uid, noteId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['subjectId', 'title', 'content', 'updatedAt'])
+          && incoming().noteId == existing().noteId
+          && incoming().userId == existing().userId;
+
+        allow delete: if isValidId(uid) && isValidId(noteId) && isOwner(uid) && isPaidActiveUser();
+      }
+    }
+
+    // 2. Authorized Paid Students Registry
+    match /authorized_users/{emailKey} {
+      allow get: if isValidEmailKey(emailKey)
+        && (isAdmin() || (isVerifiedUser() && emailKey == callerEmailKey()));
+      allow list: if isAdmin()
+        && request.query.limit != null
+        && request.query.limit <= 300;
+
+      allow create: if isValidEmailKey(emailKey)
+        && isAdmin()
+        && isValidAuthorizedUser(incoming(), emailKey)
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidEmailKey(emailKey)
+        && isAdmin()
+        && isValidAuthorizedUser(incoming(), emailKey)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'isPaid', 'active', 'planName', 'expiresAt', 'note', 'updatedBy', 'updatedAt'
+        ])
+        && incoming().emailKey == existing().emailKey
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidEmailKey(emailKey) && isAdmin();
+    }
+
+    // 3. Admins Registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin()
+        && request.query.limit != null
+        && request.query.limit <= 50;
+      allow create: if isValidId(uid)
+        && isAdmin()
+        && isValidAdminMember(incoming(), uid)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin() && uid != request.auth.uid;
+    }
+
+    // 4. Protected Database Lessons (Readable ONLY by active paid users & admins)
+    match /protectedLessons/{lessonId} {
+      allow get: if isValidId(lessonId)
+        && isPaidActiveUser()
+        && (isAdmin() || (resource != null && existing().isPublished == true));
+      allow list: if isPaidActiveUser()
+        && (resource.data.isPublished == true || isAdmin())
+        && request.query.limit != null
+        && request.query.limit <= 200;
+
+      allow create: if isValidId(lessonId)
+        && isAdmin()
+        && isValidProtectedLesson(incoming(), lessonId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(lessonId)
+        && isAdmin()
+        && isValidProtectedLesson(incoming(), lessonId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'gradeLabel', 'summary', 'content', 'isPublished', 'updatedAt'
+        ])
+        && incoming().lessonId == existing().lessonId
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(lessonId) && isAdmin();
+    }
+
+    // 5. Public Non-PII Paywall Contact Settings (settings/accessInfo)
+    match /settings/{settingId} {
+      allow get: if settingId == 'accessInfo';
+      allow list: if false;
+
+      allow create: if settingId == 'accessInfo'
+        && isAdmin()
+        && isValidAccessSettings(incoming());
+
+      allow update: if settingId == 'accessInfo'
+        && isAdmin()
+        && isValidAccessSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolTitle', 'teacherName', 'contactEmail', 'telegramHandle',
+          'phoneNumber', 'priceNote', 'paymentInstructions', 'updatedBy', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 6. Article Read Stats (Readable & updatable only by active paid users & admins)
+    match /articleStats/{articleId} {
+      allow get: if isValidArticleId(articleId) && isPaidActiveUser();
+      allow list: if isPaidActiveUser()
+        && resource.data.readCount >= 0
+        && request.query.limit != null
+        && request.query.limit <= 500;
+
+      allow create: if isValidArticleId(articleId)
+        && isPaidActiveUser()
+        && isValidArticleStat(incoming(), articleId)
+        && incoming().readCount == 1;
+
+      allow update: if isValidArticleId(articleId)
+        && isPaidActiveUser()
+        && isValidArticleStat(incoming(), articleId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['readCount', 'updatedAt'])
+        && incoming().articleId == existing().articleId
+        && incoming().articleType == existing().articleType
+        && incoming().readCount == existing().readCount + 1;
+
+      allow delete: if false;
+    }
+  }
+}
